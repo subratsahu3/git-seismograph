@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Git Seismograph — Knowledge Half-Life, Bus Factor &amp; Fault-Line Analyzer</title>
+  <meta name="description" content="Live codebase knowledge half-life, bus-factor seismograph, and temporal-coupling fault-line analyzer by Subrat Sahu." />
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #101726;
+      --panel-2: #162033;
+      --border: #24324d;
+      --text: #e6edf7;
+      --muted: #8ea0bd;
+      --critical: #ff4d6d;
+      --high: #ff9f43;
+      --moderate: #ffd166;
+      --low: #2ec4b6;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 85% 10%, rgba(56, 189, 248, 0.10), transparent 40%),
+        radial-gradient(circle at 15% 20%, rgba(255, 77, 109, 0.07), transparent 42%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1380px; margin: 0 auto; padding: 20px 24px 48px; }
+    nav {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px;
+    }
+    .brand { font-weight: 800; font-size: 1.2rem; letter-spacing: 0.02em; display: flex; align-items: center; gap: 10px; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+    .nav-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .nav-link {
+      color: var(--text); text-decoration: none; font-size: 0.84rem; font-weight: 600;
+      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel);
+    }
+    .nav-link:hover { border-color: var(--accent); color: var(--accent); }
+    .hero { margin-bottom: 18px; }
+    h1 { margin: 0 0 6px; font-size: 1.85rem; letter-spacing: -0.01em; }
+    .subtitle { color: var(--muted); font-size: 0.92rem; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.28);
+    }
+    .control-bar {
+      display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; margin-bottom: 18px;
+    }
+    @media (max-width: 1024px) { .control-bar { grid-template-columns: 1fr; } }
+    .input-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+    input[type="text"], input[type="password"], input[type="search"], input[type="number"], select {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 11px; font-size: 0.88rem; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .btn {
+      background: linear-gradient(135deg, #38bdf8, #0284c7); color: #04101d; font-weight: 700;
+      border: none; border-radius: 8px; padding: 8px 14px; font-size: 0.85rem; cursor: pointer;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-ghost {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 12px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+    .sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 10px; }
+    .slider-box label { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .status-line { margin-top: 10px; font-size: 0.83rem; color: var(--muted); min-height: 1.2em; }
+    .status-line.err { color: var(--critical); }
+    .status-line.ok { color: var(--low); }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi-label { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; }
+    .kpi-val { font-size: 1.85rem; font-weight: 800; margin-top: 4px; }
+    .kpi-sub { color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
+    .grid-2 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; margin-bottom: 18px; }
+    @media (max-width: 1024px) { .grid-2 { grid-template-columns: 1fr; } }
+    .panel-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 700; gap: 8px; flex-wrap: wrap; }
+    #graph-wrap { position: relative; height: 430px; background: #070b13; border-radius: 10px; border: 1px solid var(--border); overflow: hidden; }
+    canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+    #tooltip {
+      position: absolute; pointer-events: none; display: none; max-width: 320px;
+      background: rgba(7, 11, 20, 0.96); border: 1px solid var(--accent); border-radius: 8px;
+      padding: 10px 12px; font-size: 0.8rem; box-shadow: 0 8px 24px rgba(0,0,0,0.5); z-index: 10;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.78rem; color: var(--muted); margin-top: 10px; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; }
+    .tier-CRITICAL { background: rgba(255,77,109,0.16); color: var(--critical); border: 1px solid rgba(255,77,109,0.45); }
+    .tier-HIGH { background: rgba(255,159,67,0.16); color: var(--high); border: 1px solid rgba(255,159,67,0.45); }
+    .tier-MODERATE { background: rgba(255,209,102,0.15); color: var(--moderate); border: 1px solid rgba(255,209,102,0.4); }
+    .tier-LOW { background: rgba(46,196,182,0.15); color: var(--low); border: 1px solid rgba(46,196,182,0.4); }
+    .scroll-table { max-height: 390px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; position: sticky; top: 0; background: var(--panel); }
+    tr.file-row:hover { background: rgba(56, 189, 248, 0.08); cursor: pointer; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.81rem; }
+    .bar-bg { width: 72px; height: 7px; background: #1e2a40; border-radius: 99px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; }
+    .bar-fill { height: 100%; border-radius: 99px; }
+    .inspector { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 13px; margin-top: 12px; }
+    .reason-item { margin: 4px 0; color: #d5e0f2; font-size: 0.83rem; }
+    footer { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.84rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>GIT SEISMOGRAPH</span>
+      </div>
+      <div class="nav-actions">
+        <button class="btn-ghost" id="btn-export-json" type="button">Export JSON</button>
+        <a class="nav-link" href="https://github.com/subratsahu3/git-seismograph" target="_blank" rel="noopener">GitHub Repo</a>
+        <a class="nav-link" href="https://subratsahu3.github.io/" target="_blank" rel="noopener">Author Portal</a>
+      </div>
+    </nav>
+
+    <section class="hero">
+      <h1>Codebase Knowledge Half-Life &amp; Fault-Line Seismograph</h1>
+      <div class="subtitle">
+        Analyze any public GitHub repository live in your browser, import CLI <span class="mono">seismograph.json</span> reports, or explore interactive scenarios with real-time decay tuning.
+      </div>
+    </section>
+
+    <section class="control-bar">
+      <div class="card">
+        <div class="panel-title">
+          <span>1. Data Source (Live GitHub Repo, CLI JSON, or Scenarios)</span>
+        </div>
+        <div class="input-row">
+          <input id="gh-repo" type="text" value="subratsahu3/git-seismograph" placeholder="owner/repo (e.g. pallets/flask)" style="flex:1; min-width:210px;" />
+          <input id="gh-commits" type="number" min="5" max="100" value="35" title="Commits to fetch" style="width:78px;" />
+          <button class="btn" id="btn-fetch-gh" type="button">Scan GitHub Repo</button>
+        </div>
+        <div class="input-row">
+          <input id="gh-token" type="password" placeholder="Optional GitHub PAT (increases API limit 60 -> 5000 req/hr; kept in memory only)" style="flex:1; min-width:240px;" />
+          <label class="btn-ghost" for="json-upload" style="display:inline-flex;align-items:center;">Upload CLI JSON</label>
+          <input id="json-upload" type="file" accept=".json,application/json" style="display:none;" />
+        </div>
+        <div class="input-row">
+          <span class="subtitle" style="font-size:0.8rem;">Built-in Scenarios:</span>
+          <button class="btn-ghost" id="btn-preset-fintech" type="button">Departed Architect + Cross-Module Faults</button>
+          <button class="btn-ghost" id="btn-preset-healthy" type="button">Healthy Shared Team</button>
+        </div>
+        <div id="status-line" class="status-line">Loaded built-in demo scenario. Enter any public <span class="mono">owner/repo</span> above to scan live via GitHub API.</div>
+      </div>
+
+      <div class="card">
+        <div class="panel-title">
+          <span>2. Real-Time Seismic Model Parameters</span>
+          <span class="subtitle" id="meta-badge">Live Recalculation</span>
+        </div>
+        <div class="sliders">
+          <div class="slider-box">
+            <label><span>Knowledge Half-Life</span><strong id="lbl-hl">90d</strong></label>
+            <input id="sl-hl" type="range" min="15" max="365" step="5" value="90" />
+          </div>
+          <div class="slider-box">
+            <label><span>Inactive Threshold</span><strong id="lbl-inact">90d</strong></label>
+            <input id="sl-inact" type="range" min="15" max="365" step="5" value="90" />
+          </div>
+          <div class="slider-box">
+            <label><span>Min Co-Changes</span><strong id="lbl-co">3</strong></label>
+            <input id="sl-co" type="range" min="2" max="10" step="1" value="3" />
+          </div>
+          <div class="slider-box">
+            <label><span>Min Jaccard</span><strong id="lbl-jacc">0.15</strong></label>
+            <input id="sl-jacc" type="range" min="0.05" max="0.80" step="0.05" value="0.15" />
+          </div>
+        </div>
+        <div class="subtitle" style="margin-top:10px; font-size:0.8rem;">
+          Tip: For private/large repos (thousands of commits), run <span class="mono">pip install -e . &amp;&amp; git-seismograph scan . --json-out report.json</span> and upload here.
+        </div>
+      </div>
+    </section>
+
+    <section class="kpis" id="kpi-grid"></section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="panel-title">
+          <span>Temporal Coupling &amp; Fault-Line Network</span>
+          <span class="subtitle" id="repo-caption"></span>
+        </div>
+        <div id="graph-wrap">
+          <canvas id="fault-canvas"></canvas>
+          <div id="tooltip"></div>
+        </div>
+        <div class="legend">
+          <span><span class="dot" style="background:var(--critical)"></span>Critical (&ge;75)</span>
+          <span><span class="dot" style="background:var(--high)"></span>High (&ge;55)</span>
+          <span><span class="dot" style="background:var(--moderate)"></span>Moderate (&ge;35)</span>
+          <span><span class="dot" style="background:var(--low)"></span>Low (&lt;35)</span>
+          <span><span class="dot" style="background:#ff9f43;border-radius:0;height:3px;width:14px"></span>Cross-module fault</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="panel-title">
+          <span>Contributor Knowledge Decay</span>
+          <span class="subtitle" id="author-summary"></span>
+        </div>
+        <div class="scroll-table" style="max-height:220px;">
+          <table>
+            <thead><tr><th>State</th><th>Contributor</th><th>Share</th><th>Commits</th><th>Last</th></tr></thead>
+            <tbody id="author-body"></tbody>
+          </table>
+        </div>
+        <div class="inspector" id="inspector">
+          <div class="kpi-label">File Fault Inspector</div>
+          <div class="subtitle" style="margin-top:6px;">Click any file row or graph node to inspect decayed ownership shares and fault reasons.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom:18px;">
+      <div class="panel-title">
+        <span>File Seismic Risk Matrix</span>
+        <span class="subtitle" id="file-count"></span>
+      </div>
+      <div class="input-row" style="margin-top:0; margin-bottom:12px;">
+        <input id="search-box" type="search" placeholder="Filter by file path or owner..." style="min-width:260px;" />
+        <select id="tier-filter">
+          <option value="ALL">All Risk Tiers</option>
+          <option value="CRITICAL">Critical only</option>
+          <option value="HIGH">High only</option>
+          <option value="MODERATE">Moderate only</option>
+          <option value="LOW">Low only</option>
+          <option value="ORPHANED">Orphaned (Bus Factor = 0)</option>
+        </select>
+      </div>
+      <div class="scroll-table">
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="seismic_risk_score">Risk</th>
+              <th>Tier</th>
+              <th data-sort="bus_factor">Bus</th>
+              <th data-sort="knowledge_retention_score">Retention</th>
+              <th data-sort="churn_lines">Churn</th>
+              <th data-sort="coupling_degree">Couplings</th>
+              <th data-sort="path">File</th>
+              <th>Primary Owner</th>
+            </tr>
+          </thead>
+          <tbody id="files-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="panel-title">
+        <span>Hidden Temporal Coupling Fault Lines</span>
+        <span class="subtitle" id="coupling-count"></span>
+      </div>
+      <div class="scroll-table" style="max-height:280px;">
+        <table>
+          <thead>
+            <tr><th>Scope</th><th>Co-Changes</th><th>Jaccard</th><th>A &rarr; B</th><th>B &rarr; A</th><th>File A</th><th>File B</th></tr>
+          </thead>
+          <tbody id="couplings-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <span>Git Seismograph v0.1.0 — MIT License — Built by Subrat Sahu</span>
+      <span>CLI: <span class="mono">pip install git-seismograph</span> / <span class="mono">python -m git_seismograph scan .</span></span>
+    </footer>
+  </div>
+
+  <script>
+    const DAY = 86400;
+    const tierColor = {
+      CRITICAL: '#ff4d6d',
+      HIGH: '#ff9f43',
+      MODERATE: '#ffd166',
+      LOW: '#2ec4b6'
+    };
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function topModule(path) {
+      const idx = path.indexOf('/');
+      return idx === -1 ? '<root>' : path.slice(0, idx);
+    }
+
+    function shannonEntropy(weights) {
+      const pos = weights.filter(w => w > 0);
+      if (pos.length <= 1) return 0;
+      const total = pos.reduce((a, b) => a + b, 0);
+      if (total <= 0) return 0;
+      const raw = -pos.reduce((acc, w) => acc + (w / total) * Math.log(w / total), 0);
+      const maxE = Math.log(pos.length);
+      return maxE > 0 ? raw / maxE : 0;
+    }
+
+    function computeFileBusFactor(weightMap, activeSet, totalDecayed) {
+      if (totalDecayed <= 0) return 0;
+      const activeWeights = Object.entries(weightMap)
+        .filter(([aid, w]) => activeSet.has(aid) && w > 0)
+        .map(([, w]) => w)
+        .sort((a, b) => b - a);
+      const target = 0.5 * totalDecayed;
+      let cum = 0;
+      for (let i = 0; i < activeWeights.length; i++) {
+        cum += activeWeights[i];
+        if (cum >= target) return i + 1;
+      }
+      return 0;
+    }
+
+    function computeRepoBusFactor(authorRepoWeights, activeSet) {
+      const activeWeights = Object.entries(authorRepoWeights)
+        .filter(([aid, w]) => activeSet.has(aid) && w > 0)
+        .map(([, w]) => w)
+        .sort((a, b) => b - a);
+      const total = activeWeights.reduce((a, b) => a + b, 0);
+      if (total <= 0) return 0;
+      const target = 0.5 * total;
+      let cum = 0;
+      for (let i = 0; i < activeWeights.length; i++) {
+        cum += activeWeights[i];
+        if (cum >= target) return i + 1;
+      }
+      return activeWeights.length;
+    }
+
+    function riskTier(score) {
+      if (score >= 75) return 'CRITICAL';
+      if (score >= 55) return 'HIGH';
+      if (score >= 35) return 'MODERATE';
+      return 'LOW';
+    }
+
+    function analyzeCommitsJS(commits, repoName, repoPath, cfg) {
+      const nowTs = Math.floor(Date.now() / 1000);
+      const latestTs = commits.length ? Math.max(...commits.map(c => c.timestamp)) : nowTs;
+      const refTs = Math.max(nowTs, latestTs);
+
+      const authorCommits = new Map();
+      const authorAdded = new Map();
+      const authorDeleted = new Map();
+      const authorFirst = new Map();
+      const authorLast = new Map();
+      const authorName = new Map();
+
+      for (const c of commits) {
+        const aid = (c.author_email || 'unknown@local').toLowerCase();
+        authorCommits.set(aid, (authorCommits.get(aid) || 0) + 1);
+        if (!authorName.has(aid)) authorName.set(aid, c.author_name || aid);
+        if (!authorFirst.has(aid) || c.timestamp < authorFirst.get(aid)) authorFirst.set(aid, c.timestamp);
+        if (!authorLast.has(aid) || c.timestamp > authorLast.get(aid)) authorLast.set(aid, c.timestamp);
+        for (const ch of c.changes) {
+          authorAdded.set(aid, (authorAdded.get(aid) || 0) + ch.insertions);
+          authorDeleted.set(aid, (authorDeleted.get(aid) || 0) + ch.deletions);
+        }
+      }
+
+      const activeSet = new Set();
+      for (const [aid, lts] of authorLast.entries()) {
+        if ((refTs - lts) / DAY <= cfg.inactive_days) activeSet.add(aid);
+      }
+
+      const fileCommits = new Map();
+      const fileChurn = new Map();
+      const fileRecentChurn = new Map();
+      const fileLastTs = new Map();
+      const fileUndecayed = new Map();
+      const fileAuthorDecayed = new Map();
+
+      const couplingFileCommits = new Map();
+      const pairCoChanges = new Map();
+      let skippedMega = 0;
+      let couplingTotal = 0;
+
+      for (const c of commits) {
+        if (!c.changes.length) continue;
+        const aid = (c.author_email || 'unknown@local').toLowerCase();
+        const ageDays = Math.max(0, (refTs - c.timestamp) / DAY);
+        const decay = Math.pow(0.5, ageDays / cfg.half_life_days);
+        const isRecent = ageDays <= 30;
+
+        const perFile = new Map();
+        for (const ch of c.changes) {
+          perFile.set(ch.path, (perFile.get(ch.path) || 0) + ch.insertions + ch.deletions);
+        }
+
+        for (const [fpath, churn] of perFile.entries()) {
+          fileCommits.set(fpath, (fileCommits.get(fpath) || 0) + 1);
+          fileChurn.set(fpath, (fileChurn.get(fpath) || 0) + churn);
+          if (isRecent) fileRecentChurn.set(fpath, (fileRecentChurn.get(fpath) || 0) + churn);
+          if (!fileLastTs.has(fpath) || c.timestamp > fileLastTs.get(fpath)) fileLastTs.set(fpath, c.timestamp);
+
+          const effort = 1 + Math.log1p(churn);
+          fileUndecayed.set(fpath, (fileUndecayed.get(fpath) || 0) + effort);
+          if (!fileAuthorDecayed.has(fpath)) fileAuthorDecayed.set(fpath, {});
+          const fmap = fileAuthorDecayed.get(fpath);
+          fmap[aid] = (fmap[aid] || 0) + effort * decay;
+        }
+
+        const unique = Array.from(perFile.keys()).sort();
+        if (unique.length > cfg.max_commit_files) {
+          skippedMega++;
+        } else if (unique.length >= 2) {
+          couplingTotal++;
+          for (const f of unique) couplingFileCommits.set(f, (couplingFileCommits.get(f) || 0) + 1);
+          for (let i = 0; i < unique.length; i++) {
+            for (let j = i + 1; j < unique.length; j++) {
+              const key = unique[i] + '\0' + unique[j];
+              pairCoChanges.set(key, (pairCoChanges.get(key) || 0) + 1);
+            }
+          }
+        }
+      }
+
+      const couplings = [];
+      const couplingDeg = new Map();
+      const crossDeg = new Map();
+
+      for (const [key, co] of pairCoChanges.entries()) {
+        if (co < cfg.min_co_changes) continue;
+        const [fa, fb] = key.split('\0');
+        const ca = couplingFileCommits.get(fa) || 0;
+        const cb = couplingFileCommits.get(fb) || 0;
+        const union = ca + cb - co;
+        const jacc = union > 0 ? co / union : 0;
+        if (jacc < cfg.min_coupling_jaccard) continue;
+
+        const confAB = ca > 0 ? co / ca : 0;
+        const confBA = cb > 0 ? co / cb : 0;
+        const exp = couplingTotal > 0 ? (ca / couplingTotal) * (cb / couplingTotal) : 0;
+        const obs = couplingTotal > 0 ? co / couplingTotal : 0;
+        const lift = exp > 0 ? obs / exp : 0;
+        const cross = topModule(fa) !== topModule(fb);
+
+        couplings.push({
+          file_a: fa, file_b: fb, co_change_count: co, commits_a: ca, commits_b: cb,
+          confidence_a_to_b: Number(confAB.toFixed(3)),
+          confidence_b_to_a: Number(confBA.toFixed(3)),
+          jaccard_similarity: Number(jacc.toFixed(3)),
+          lift: Number(lift.toFixed(2)),
+          cross_module: cross
+        });
+        couplingDeg.set(fa, (couplingDeg.get(fa) || 0) + 1);
+        couplingDeg.set(fb, (couplingDeg.get(fb) || 0) + 1);
+        if (cross) {
+          crossDeg.set(fa, (crossDeg.get(fa) || 0) + 1);
+          crossDeg.set(fb, (crossDeg.get(fb) || 0) + 1);
+        }
+      }
+
+      couplings.sort((a, b) => (Number(b.cross_module) - Number(a.cross_module)) || (b.co_change_count - a.co_change_count) || (b.jaccard_similarity - a.jaccard_similarity));
+
+      const maxLogChurn = Math.max(1, ...Array.from(fileChurn.values()).map(v => Math.log1p(v)));
+      const authorRepoDecayed = {};
+      const authorOwned = new Map();
+      const files = [];
+      let orphaned = 0;
+
+      for (const fpath of Array.from(fileCommits.keys()).sort()) {
+        const fmap = fileAuthorDecayed.get(fpath) || {};
+        const totalDecayed = Object.values(fmap).reduce((a, b) => a + b, 0);
+        const undecayed = fileUndecayed.get(fpath) || 0;
+        for (const [aid, w] of Object.entries(fmap)) {
+          authorRepoDecayed[aid] = (authorRepoDecayed[aid] || 0) + w;
+        }
+        const retention = undecayed > 0 ? Math.max(0, Math.min(100, (100 * totalDecayed) / undecayed)) : 0;
+        const activeDecayed = Object.entries(fmap).filter(([aid]) => activeSet.has(aid)).reduce((s, [, w]) => s + w, 0);
+        const activeRatio = totalDecayed > 0 ? activeDecayed / totalDecayed : 0;
+        const busFactor = computeFileBusFactor(fmap, activeSet, totalDecayed);
+        const entropy = shannonEntropy(Object.values(fmap));
+
+        const sortedOwners = Object.entries(fmap).sort((a, b) => b[1] - a[1]);
+        let primaryOwner = 'Unknown';
+        if (sortedOwners.length) {
+          const [pid] = sortedOwners[0];
+          primaryOwner = `${authorName.get(pid)} (${pid})`;
+          authorOwned.set(pid, (authorOwned.get(pid) || 0) + 1);
+        }
+        const ownerShares = {};
+        for (const [aid, w] of sortedOwners.slice(0, 5)) {
+          if (totalDecayed > 0) ownerShares[`${authorName.get(aid)} (${aid})`] = Number((w / totalDecayed).toFixed(3));
+        }
+
+        const lastTs = fileLastTs.get(fpath) || refTs;
+        const daysSince = Math.max(0, (refTs - lastTs) / DAY);
+        const cDeg = couplingDeg.get(fpath) || 0;
+        const xDeg = crossDeg.get(fpath) || 0;
+
+        let ownershipPts = 0;
+        if (busFactor === 0) ownershipPts = 35;
+        else if (busFactor === 1) ownershipPts = 20 + 15 * (1 - activeRatio);
+        else ownershipPts = 12 * (1 - activeRatio);
+
+        const decayPts = 25 * (1 - retention / 100);
+        const churnVal = fileChurn.get(fpath) || 0;
+        const recentVal = fileRecentChurn.get(fpath) || 0;
+        const churnPts = Math.min(20, 16 * (Math.log1p(churnVal) / maxLogChurn) + (recentVal > 0 ? 4 : 0));
+        const couplingPts = Math.min(20, 5 * xDeg + 2.5 * Math.max(0, cDeg - xDeg));
+        const riskScore = Number(Math.min(100, ownershipPts + decayPts + churnPts + couplingPts).toFixed(1));
+        const tier = riskTier(riskScore);
+
+        const reasons = [];
+        if (busFactor === 0) {
+          orphaned++;
+          reasons.push(`Orphaned knowledge: active authors hold only ${(activeRatio * 100).toFixed(0)}% of decayed ownership`);
+        } else if (busFactor === 1) {
+          reasons.push(`Single point of failure (bus factor = 1, primary: ${primaryOwner})`);
+        }
+        if (retention < 45) reasons.push(`Severe knowledge decay (${retention.toFixed(0)}% retention; last touched ${daysSince.toFixed(0)}d ago)`);
+        if (xDeg > 0) reasons.push(`Cross-module fault lines: coupled to ${xDeg} file(s) outside its directory`);
+        else if (cDeg >= 2) reasons.push(`High evolutionary coupling (${cDeg} co-changed files)`);
+        if (recentVal > 0 && busFactor <= 1) reasons.push(`Active aftershock: ${recentVal} lines churned in last 30d`);
+        if (!reasons.length) reasons.push('Healthy shared ownership and low structural coupling');
+
+        files.push({
+          path: fpath,
+          total_commits: fileCommits.get(fpath) || 0,
+          churn_lines: churnVal,
+          recent_churn_lines: recentVal,
+          last_modified_ts: lastTs,
+          days_since_touch: Number(daysSince.toFixed(1)),
+          knowledge_retention_score: Number(retention.toFixed(1)),
+          active_knowledge_ratio: Number(activeRatio.toFixed(3)),
+          primary_owner: primaryOwner,
+          owner_shares: ownerShares,
+          bus_factor: busFactor,
+          author_entropy: Number(entropy.toFixed(3)),
+          coupling_degree: cDeg,
+          cross_module_couplings: xDeg,
+          seismic_risk_score: riskScore,
+          risk_tier: tier,
+          fault_reasons: reasons
+        });
+      }
+
+      files.sort((a, b) => (b.seismic_risk_score - a.seismic_risk_score) || (b.churn_lines - a.churn_lines));
+
+      const totalRepoDecayed = Object.values(authorRepoDecayed).reduce((a, b) => a + b, 0);
+      const authors = Array.from(authorCommits.entries()).map(([aid, count]) => {
+        const lts = authorLast.get(aid);
+        return {
+          name: authorName.get(aid),
+          email: aid,
+          commits: count,
+          lines_added: authorAdded.get(aid) || 0,
+          lines_deleted: authorDeleted.get(aid) || 0,
+          first_commit_ts: authorFirst.get(aid),
+          last_commit_ts: lts,
+          days_since_last_commit: Number(((refTs - lts) / DAY).toFixed(1)),
+          is_active: activeSet.has(aid),
+          decayed_knowledge_share: totalRepoDecayed > 0 ? Number(((authorRepoDecayed[aid] || 0) / totalRepoDecayed).toFixed(3)) : 0,
+          files_owned: authorOwned.get(aid) || 0
+        };
+      }).sort((a, b) => (b.decayed_knowledge_share - a.decayed_knowledge_share) || (b.commits - a.commits));
+
+      const repoBus = computeRepoBusFactor(authorRepoDecayed, activeSet);
+      let overallIndex = 0;
+      let maxRisk = 0;
+      if (files.length) {
+        const topN = Math.max(1, Math.min(files.length, Math.max(5, Math.floor(files.length / 4))));
+        const topAvg = files.slice(0, topN).reduce((s, f) => s + f.seismic_risk_score, 0) / topN;
+        const allAvg = files.reduce((s, f) => s + f.seismic_risk_score, 0) / files.length;
+        overallIndex = Number((0.65 * topAvg + 0.35 * allAvg).toFixed(1));
+        maxRisk = files[0].seismic_risk_score;
+      }
+
+      return {
+        repo_path: repoPath,
+        repo_name: repoName,
+        analyzed_at_ts: refTs,
+        half_life_days: cfg.half_life_days,
+        inactive_days: cfg.inactive_days,
+        total_commits: commits.length,
+        skipped_mega_commits: skippedMega,
+        total_files: files.length,
+        active_authors: activeSet.size,
+        dormant_authors: authorCommits.size - activeSet.size,
+        repo_bus_factor: repoBus,
+        overall_seismic_index: overallIndex,
+        max_file_risk: maxRisk,
+        orphaned_file_count: orphaned,
+        cross_module_fault_count: couplings.filter(c => c.cross_module).length,
+        files,
+        couplings,
+        authors
+      };
+    }
+
+    function buildPresetCommits(kind) {
+      const now = Math.floor(Date.now() / 1000);
+      const mk = (sha, name, email, daysAgo, changes) => ({
+        sha, author_name: name, author_email: email, timestamp: now - daysAgo * DAY,
+        changes: changes.map(([path, insertions, deletions]) => ({ path, insertions, deletions }))
+      });
+
+      if (kind === 'healthy') {
+        return [
+          mk('h1', 'Bob Chen', 'bob@team.dev', 4, [['api/server.py', 45, 10], ['api/auth.py', 25, 5]]),
+          mk('h2', 'Carol Patel', 'carol@team.dev', 6, [['api/server.py', 30, 12], ['ui/app.tsx', 55, 18]]),
+          mk('h3', 'Dave Kim', 'dave@team.dev', 8, [['api/auth.py', 28, 6], ['core/db.py', 40, 10]]),
+          mk('h4', 'Bob Chen', 'bob@team.dev', 12, [['core/db.py', 35, 8], ['ui/app.tsx', 20, 4]]),
+          mk('h5', 'Carol Patel', 'carol@team.dev', 15, [['api/auth.py', 18, 4], ['ui/app.tsx', 22, 6]]),
+          mk('h6', 'Dave Kim', 'dave@team.dev', 18, [['api/server.py', 24, 9], ['core/db.py', 30, 7]])
+        ];
+      }
+
+      return [
+        mk('f1', 'Alice Vance (Departed)', 'alice@fintech.io', 250, [
+          ['billing/settlement_engine.py', 180, 15], ['auth/token_signer.py', 130, 10], ['api/checkout.py', 75, 5], ['infra/k8s_secrets.yaml', 45, 0]
+        ]),
+        mk('f2', 'Alice Vance (Departed)', 'alice@fintech.io', 210, [
+          ['billing/settlement_engine.py', 140, 30], ['billing/reconciler.py', 95, 8], ['auth/token_signer.py', 60, 12]
+        ]),
+        mk('f3', 'Bob Chen', 'bob@fintech.io', 42, [['billing/settlement_engine.py', 22, 10], ['api/checkout.py', 35, 12], ['shared/schemas.py', 18, 4]]),
+        mk('f4', 'Carol Patel', 'carol@fintech.io', 31, [['billing/settlement_engine.py', 19, 8], ['api/checkout.py', 28, 9], ['shared/schemas.py', 15, 2]]),
+        mk('f5', 'Bob Chen', 'bob@fintech.io', 18, [['billing/settlement_engine.py', 26, 11], ['api/checkout.py', 31, 14]]),
+        mk('f6', 'Carol Patel', 'carol@fintech.io', 9, [['billing/settlement_engine.py', 16, 6], ['api/checkout.py', 22, 5], ['shared/schemas.py', 12, 3]]),
+        mk('f7', 'Dave Kim', 'dave@fintech.io', 6, [['ui/dashboard.tsx', 85, 20]]),
+        mk('f8', 'Bob Chen', 'bob@fintech.io', 4, [['ui/dashboard.tsx', 48, 12]]),
+        mk('f9', 'Carol Patel', 'carol@fintech.io', 2, [['ui/dashboard.tsx', 42, 9]])
+      ];
+    }
+
+    let rawCommits = buildPresetCommits('fintech');
+    let currentSource = { name: 'demo-fintech-core', path: 'preset://departed-architect-fintech', importedReport: null };
+    let DATA = null;
+    let sortKey = 'seismic_risk_score';
+    let sortDesc = true;
+    let graphAnimId = null;
+
+    function getConfig() {
+      return {
+        half_life_days: Number(document.getElementById('sl-hl').value),
+        inactive_days: Number(document.getElementById('sl-inact').value),
+        min_co_changes: Number(document.getElementById('sl-co').value),
+        min_coupling_jaccard: Number(document.getElementById('sl-jacc').value),
+        max_commit_files: 30
+      };
+    }
+
+    function setStatus(msg, cls = '') {
+      const el = document.getElementById('status-line');
+      el.className = 'status-line ' + cls;
+      el.textContent = msg;
+    }
+
+    function recomputeAndRender() {
+      const cfg = getConfig();
+      document.getElementById('lbl-hl').textContent = `${cfg.half_life_days}d`;
+      document.getElementById('lbl-inact').textContent = `${cfg.inactive_days}d`;
+      document.getElementById('lbl-co').textContent = `${cfg.min_co_changes}`;
+      document.getElementById('lbl-jacc').textContent = cfg.min_coupling_jaccard.toFixed(2);
+
+      DATA = currentSource.importedReport
+        ? currentSource.importedReport
+        : analyzeCommitsJS(rawCommits, currentSource.name, currentSource.path, cfg);
+
+      renderDashboard();
+    }
+
+    function renderDashboard() {
+      document.getElementById('repo-caption').textContent =
+        `${DATA.repo_name} · ${DATA.total_commits} commits · ${DATA.total_files} files`;
+
+      const kpis = [
+        ['Seismic Index', `${DATA.overall_seismic_index.toFixed(1)} / 100`, `Max file risk: ${DATA.max_file_risk.toFixed(1)}`, DATA.overall_seismic_index >= 55 ? 'var(--critical)' : 'var(--accent)'],
+        ['Repo Bus Factor', `${DATA.repo_bus_factor}`, `${DATA.active_authors} active / ${DATA.dormant_authors} dormant`, DATA.repo_bus_factor <= 1 ? 'var(--critical)' : 'var(--low)'],
+        ['Orphaned Files', `${DATA.orphaned_file_count}`, 'Bus factor = 0 (dormant owners)', DATA.orphaned_file_count > 0 ? 'var(--high)' : 'var(--low)'],
+        ['Cross-Module Faults', `${DATA.cross_module_fault_count}`, `${DATA.couplings.length} total couplings`, DATA.cross_module_fault_count > 0 ? 'var(--moderate)' : 'var(--low)']
+      ];
+      document.getElementById('kpi-grid').innerHTML = kpis.map(([lbl, val, sub, col]) => `
+        <div class="card">
+          <div class="kpi-label">${lbl}</div>
+          <div class="kpi-val" style="color:${col}">${val}</div>
+          <div class="kpi-sub">${sub}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('author-summary').textContent = `${DATA.active_authors} active · ${DATA.dormant_authors} dormant`;
+      document.getElementById('author-body').innerHTML = DATA.authors.slice(0, 30).map(a => `
+        <tr>
+          <td><span class="badge ${a.is_active ? 'tier-LOW' : 'tier-CRITICAL'}">${a.is_active ? 'ACTIVE' : 'DORMANT'}</span></td>
+          <td><strong>${esc(a.name)}</strong><div class="subtitle mono">${esc(a.email)}</div></td>
+          <td>${(a.decayed_knowledge_share * 100).toFixed(1)}%</td>
+          <td>${a.commits}</td>
+          <td>${Math.round(a.days_since_last_commit)}d</td>
+        </tr>
+      `).join('');
+
+      renderFiles();
+      document.getElementById('coupling-count').textContent = `${DATA.couplings.length} pairs`;
+      document.getElementById('couplings-body').innerHTML = DATA.couplings.slice(0, 120).map(c => `
+        <tr>
+          <td><span class="badge ${c.cross_module ? 'tier-HIGH' : 'tier-LOW'}">${c.cross_module ? 'CROSS-MODULE' : 'SAME-MODULE'}</span></td>
+          <td><strong>${c.co_change_count}</strong></td>
+          <td>${c.jaccard_similarity.toFixed(2)}</td>
+          <td>${(c.confidence_a_to_b * 100).toFixed(0)}%</td>
+          <td>${(c.confidence_b_to_a * 100).toFixed(0)}%</td>
+          <td class="mono">${esc(c.file_a)}</td>
+          <td class="mono">${esc(c.file_b)}</td>
+        </tr>
+      `).join('');
+
+      if (DATA.files.length) showInspector(DATA.files[0]);
+      initGraph();
+    }
+
+    function showInspector(f) {
+      const shares = Object.entries(f.owner_shares || {}).map(([owner, share]) => `
+        <div style="display:flex;justify-content:space-between;font-size:0.81rem;margin-top:4px;">
+          <span>${esc(owner)}</span><span>${(share * 100).toFixed(1)}%</span>
+        </div>
+        <div class="bar-bg" style="width:100%;height:6px;margin:2px 0 6px 0;">
+          <div class="bar-fill" style="width:${Math.round(share * 100)}%;background:var(--accent);"></div>
+        </div>
+      `).join('');
+      const reasons = (f.fault_reasons || []).map(r => `<div class="reason-item">• ${esc(r)}</div>`).join('');
+      document.getElementById('inspector').innerHTML = `
+        <div class="kpi-label">File Fault Inspector</div>
+        <div class="mono" style="font-weight:700;margin:6px 0;color:var(--accent);word-break:break-all;">${esc(f.path)}</div>
+        <div class="subtitle" style="font-size:0.82rem;">Risk ${f.seismic_risk_score.toFixed(1)} (${f.risk_tier}) · Bus factor ${f.bus_factor} · Retention ${f.knowledge_retention_score.toFixed(1)}% · ${f.days_since_touch}d idle</div>
+        <div style="margin-top:8px;">${reasons}</div>
+        <div style="margin-top:10px;"><div class="kpi-label">Decayed Ownership Breakdown</div>${shares || '<div class="subtitle">No owner shares</div>'}</div>
+      `;
+    }
+
+    function renderFiles() {
+      const q = document.getElementById('search-box').value.trim().toLowerCase();
+      const tier = document.getElementById('tier-filter').value;
+      const rows = DATA.files.filter(f => {
+        if (tier === 'ORPHANED' && f.bus_factor !== 0) return false;
+        if (tier !== 'ALL' && tier !== 'ORPHANED' && f.risk_tier !== tier) return false;
+        if (q && !f.path.toLowerCase().includes(q) && !f.primary_owner.toLowerCase().includes(q)) return false;
+        return true;
+      }).sort((a, b) => {
+        const va = a[sortKey], vb = b[sortKey];
+        if (typeof va === 'string') return sortDesc ? vb.localeCompare(va) : va.localeCompare(vb);
+        return sortDesc ? vb - va : va - vb;
+      });
+      document.getElementById('file-count').textContent = `${rows.length} of ${DATA.files.length} files`;
+      const tbody = document.getElementById('files-body');
+      tbody.innerHTML = rows.slice(0, 200).map((f, idx) => `
+        <tr class="file-row" data-idx="${idx}">
+          <td>
+            <div class="bar-bg"><div class="bar-fill" style="width:${Math.round(f.seismic_risk_score)}%;background:${tierColor[f.risk_tier]}"></div></div>
+            <strong>${f.seismic_risk_score.toFixed(1)}</strong>
+          </td>
+          <td><span class="badge tier-${f.risk_tier}">${f.risk_tier}</span></td>
+          <td>${f.bus_factor}</td>
+          <td>${f.knowledge_retention_score.toFixed(1)}%</td>
+          <td>${f.churn_lines}</td>
+          <td>${f.coupling_degree}${f.cross_module_couplings ? ` (${f.cross_module_couplings}x)` : ''}</td>
+          <td class="mono">${esc(f.path)}</td>
+          <td>${esc(f.primary_owner)}</td>
+        </tr>
+      `).join('');
+      tbody.querySelectorAll('tr.file-row').forEach(tr => {
+        tr.addEventListener('click', () => showInspector(rows[Number(tr.dataset.idx)]));
+      });
+    }
+
+    function initGraph() {
+      if (graphAnimId) cancelAnimationFrame(graphAnimId);
+      const canvas = document.getElementById('fault-canvas');
+      const wrap = document.getElementById('graph-wrap');
+      const tooltip = document.getElementById('tooltip');
+      const ctx = canvas.getContext('2d');
+      let W = wrap.clientWidth, H = wrap.clientHeight;
+      const dpr = window.devicePixelRatio || 1;
+      function resize() {
+        W = wrap.clientWidth; H = wrap.clientHeight;
+        canvas.width = W * dpr; canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resize();
+
+      const fileMap = new Map(DATA.files.map(f => [f.path, f]));
+      const chosenPaths = new Set();
+      DATA.couplings.slice(0, 45).forEach(c => { chosenPaths.add(c.file_a); chosenPaths.add(c.file_b); });
+      DATA.files.slice(0, 22).forEach(f => { if (chosenPaths.size < 60) chosenPaths.add(f.path); });
+
+      const nodes = Array.from(chosenPaths).map((p, i) => {
+        const f = fileMap.get(p) || { path: p, seismic_risk_score: 20, risk_tier: 'LOW', churn_lines: 10, bus_factor: 1, knowledge_retention_score: 50, primary_owner: 'Unknown', fault_reasons: [] };
+        const angle = (i / Math.max(1, chosenPaths.size)) * Math.PI * 2;
+        return {
+          id: p, file: f,
+          x: W / 2 + Math.cos(angle) * Math.min(W, H) * 0.30,
+          y: H / 2 + Math.sin(angle) * Math.min(W, H) * 0.30,
+          vx: 0, vy: 0,
+          r: Math.max(6, Math.min(18, 5 + Math.log1p(f.churn_lines) * 1.6))
+        };
+      });
+      const nodeIdx = new Map(nodes.map((n, i) => [n.id, i]));
+      const edges = DATA.couplings
+        .filter(c => nodeIdx.has(c.file_a) && nodeIdx.has(c.file_b))
+        .map(c => ({ a: nodeIdx.get(c.file_a), b: nodeIdx.get(c.file_b), c }));
+
+      let dragged = null, hovered = null, selected = null;
+      function tick() {
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          n.vx += (W / 2 - n.x) * 0.003;
+          n.vy += (H / 2 - n.y) * 0.003;
+          for (let j = i + 1; j < nodes.length; j++) {
+            const m = nodes[j];
+            const dx = n.x - m.x, dy = n.y - m.y;
+            const distSq = dx * dx + dy * dy + 0.1;
+            if (distSq < 18000) {
+              const f = 220 / distSq;
+              n.vx += dx * f; n.vy += dy * f;
+              m.vx -= dx * f; m.vy -= dy * f;
+            }
+          }
+        }
+        for (const e of edges) {
+          const na = nodes[e.a], nb = nodes[e.b];
+          const dx = nb.x - na.x, dy = nb.y - na.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const target = e.c.cross_module ? 105 : 75;
+          const pull = (dist - target) * 0.015 * (0.4 + e.c.jaccard_similarity);
+          na.vx += (dx / dist) * pull; na.vy += (dy / dist) * pull;
+          nb.vx -= (dx / dist) * pull; nb.vy -= (dy / dist) * pull;
+        }
+        for (const n of nodes) {
+          if (n === dragged) continue;
+          n.vx *= 0.85; n.vy *= 0.85;
+          n.x = Math.max(n.r + 10, Math.min(W - n.r - 10, n.x + n.vx));
+          n.y = Math.max(n.r + 10, Math.min(H - n.r - 10, n.y + n.vy));
+        }
+        draw();
+        graphAnimId = requestAnimationFrame(tick);
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+        for (const e of edges) {
+          const na = nodes[e.a], nb = nodes[e.b];
+          const active = !selected || selected === na || selected === nb;
+          ctx.save();
+          ctx.beginPath();
+          if (e.c.cross_module) ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = e.c.cross_module
+            ? (active ? 'rgba(255,159,67,0.85)' : 'rgba(255,159,67,0.16)')
+            : (active ? 'rgba(142,160,189,0.55)' : 'rgba(142,160,189,0.12)');
+          ctx.lineWidth = Math.max(1, e.c.jaccard_similarity * 4);
+          ctx.moveTo(na.x, na.y);
+          ctx.lineTo(nb.x, nb.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+        for (const n of nodes) {
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+          ctx.fillStyle = tierColor[n.file.risk_tier] || '#38bdf8';
+          ctx.fill();
+          ctx.lineWidth = (n === hovered || n === selected) ? 2.5 : 1;
+          ctx.strokeStyle = (n === hovered || n === selected) ? '#ffffff' : '#070b13';
+          ctx.stroke();
+          if (n === hovered || n === selected || n.file.seismic_risk_score >= 60 || nodes.length <= 16) {
+            ctx.fillStyle = '#dce6f7';
+            ctx.font = '11px ui-monospace, monospace';
+            ctx.fillText(n.id.split('/').pop(), n.x + n.r + 5, n.y + 3);
+          }
+        }
+      }
+
+      function pick(mx, my) {
+        for (let i = nodes.length - 1; i >= 0; i--) {
+          const n = nodes[i];
+          if (Math.hypot(mx - n.x, my - n.y) <= n.r + 4) return n;
+        }
+        return null;
+      }
+
+      canvas.onmousedown = e => {
+        const rect = canvas.getBoundingClientRect();
+        const hit = pick(e.clientX - rect.left, e.clientY - rect.top);
+        if (hit) { dragged = hit; selected = hit; showInspector(hit.file); }
+        else selected = null;
+      };
+      window.onmouseup = () => { dragged = null; };
+      canvas.onmousemove = e => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        if (dragged) {
+          dragged.x = Math.max(dragged.r, Math.min(W - dragged.r, mx));
+          dragged.y = Math.max(dragged.r, Math.min(H - dragged.r, my));
+        }
+        hovered = pick(mx, my);
+        if (hovered) {
+          const f = hovered.file;
+          tooltip.style.display = 'block';
+          tooltip.style.left = Math.min(W - 330, mx + 14) + 'px';
+          tooltip.style.top = Math.min(H - 120, my + 14) + 'px';
+          tooltip.innerHTML = `<div class="mono" style="color:var(--accent);font-weight:700">${esc(f.path)}</div>
+            <div>Risk: <strong>${f.seismic_risk_score.toFixed(1)}</strong> (${f.risk_tier}) · Bus: <strong>${f.bus_factor}</strong></div>
+            <div>Retention: ${f.knowledge_retention_score.toFixed(1)}% · Churn: ${f.churn_lines}</div>
+            <div style="color:var(--muted);margin-top:4px;">${esc((f.fault_reasons && f.fault_reasons[0]) || '')}</div>`;
+        } else {
+          tooltip.style.display = 'none';
+        }
+      };
+      canvas.onmouseleave = () => { hovered = null; tooltip.style.display = 'none'; };
+      tick();
+    }
+
+    async function fetchGitHubRepo() {
+      const slug = document.getElementById('gh-repo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, '');
+      if (!slug.includes('/')) {
+        setStatus('Please enter a repository as owner/repo (e.g. subratsahu3/git-seismograph).', 'err');
+        return;
+      }
+      const limit = Math.max(5, Math.min(100, Number(document.getElementById('gh-commits').value) || 35));
+      const token = document.getElementById('gh-token').value.trim();
+      const headers = { 'Accept': 'application/vnd.github+json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const btn = document.getElementById('btn-fetch-gh');
+      btn.disabled = true;
+      setStatus(`Fetching latest ${limit} commits from github.com/${slug}...`);
+
+      try {
+        const listRes = await fetch(`https://api.github.com/repos/${slug}/commits?per_page=${limit}`, { headers });
+        if (!listRes.ok) {
+          const errJson = await listRes.json().catch(() => ({}));
+          throw new Error(errJson.message || `GitHub API returned HTTP ${listRes.status}`);
+        }
+        const list = await listRes.json();
+        const detailed = [];
+        const batchSize = 6;
+        for (let i = 0; i < list.length; i += batchSize) {
+          const chunk = list.slice(i, i + batchSize);
+          setStatus(`Fetching commit diffs ${Math.min(i + batchSize, list.length)} / ${list.length} from ${slug}...`);
+          const results = await Promise.all(chunk.map(async item => {
+            const r = await fetch(item.url, { headers });
+            if (!r.ok) return null;
+            return r.json();
+          }));
+          for (const d of results) {
+            if (!d || !d.commit) continue;
+            const author = d.commit.author || {};
+            const ts = Math.floor(Date.parse(author.date || new Date().toISOString()) / 1000);
+            detailed.push({
+              sha: d.sha,
+              author_name: author.name || (d.author && d.author.login) || 'Unknown',
+              author_email: (author.email || `${author.name || 'user'}@users.noreply.github.com`).toLowerCase(),
+              timestamp: ts,
+              changes: (d.files || []).map(f => ({
+                path: f.filename,
+                insertions: f.additions || 0,
+                deletions: f.deletions || 0
+              }))
+            });
+          }
+        }
+        if (!detailed.length) throw new Error('No commit file changes returned by GitHub API.');
+        rawCommits = detailed;
+        currentSource = { name: slug, path: `https://github.com/${slug}`, importedReport: null };
+        document.getElementById('meta-badge').textContent = 'Live GitHub Data';
+        recomputeAndRender();
+        setStatus(`Analyzed ${detailed.length} live commits from github.com/${slug}.`, 'ok');
+      } catch (err) {
+        setStatus(`GitHub scan failed: ${err.message}`, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById('btn-fetch-gh').addEventListener('click', fetchGitHubRepo);
+    document.getElementById('btn-preset-fintech').addEventListener('click', () => {
+      rawCommits = buildPresetCommits('fintech');
+      currentSource = { name: 'demo-fintech-core', path: 'preset://departed-architect-fintech', importedReport: null };
+      document.getElementById('meta-badge').textContent = 'Live Recalculation';
+      recomputeAndRender();
+      setStatus('Loaded Departed Architect + Cross-Module Faults scenario.', 'ok');
+    });
+    document.getElementById('btn-preset-healthy').addEventListener('click', () => {
+      rawCommits = buildPresetCommits('healthy');
+      currentSource = { name: 'demo-healthy-team', path: 'preset://healthy-shared-team', importedReport: null };
+      document.getElementById('meta-badge').textContent = 'Live Recalculation';
+      recomputeAndRender();
+      setStatus('Loaded Healthy Shared Team scenario.', 'ok');
+    });
+
+    document.getElementById('json-upload').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!Array.isArray(parsed.files) || !Array.isArray(parsed.couplings)) {
+          throw new Error('File does not match git-seismograph JSON schema.');
+        }
+        currentSource = { name: parsed.repo_name || file.name, path: parsed.repo_path || file.name, importedReport: parsed };
+        document.getElementById('meta-badge').textContent = 'Imported CLI Report';
+        recomputeAndRender();
+        setStatus(`Loaded CLI report "${file.name}" (${parsed.total_files} files, ${parsed.total_commits} commits).`, 'ok');
+      } catch (err) {
+        setStatus(`Invalid JSON report: ${err.message}`, 'err');
+      }
+    });
+
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      if (!DATA) return;
+      const blob = new Blob([JSON.stringify(DATA, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${(DATA.repo_name || 'seismograph').replace(/[^a-zA-Z0-9._-]/g, '_')}-report.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    ['sl-hl', 'sl-inact', 'sl-co', 'sl-jacc'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        if (currentSource.importedReport) {
+          setStatus('Sliders apply to live GitHub scans & scenarios (CLI JSON imports are pre-computed).');
+          return;
+        }
+        recomputeAndRender();
+      });
+    });
+
+    document.querySelectorAll('th[data-sort]').forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.sort;
+        if (sortKey === key) sortDesc = !sortDesc;
+        else { sortKey = key; sortDesc = true; }
+        renderFiles();
+      });
+    });
+    document.getElementById('search-box').addEventListener('input', renderFiles);
+    document.getElementById('tier-filter').addEventListener('change', renderFiles);
+
+    recomputeAndRender();
+  </script>
+</body>
+</html>
